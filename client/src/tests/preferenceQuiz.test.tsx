@@ -129,11 +129,40 @@ describe('Preference quiz flow (User Stories 3 & 4)', () => {
     expect(utils.queryByText('Cathedral of St. Andrew')).toBeNull();
   });
 
-  test('logging out and back in starts at the quiz again', async () => {
+    test('a returning student who skipped the quiz goes straight to the directory (story #124)', async () => {
     const utils = await signIn();
     fireEvent.press(utils.getByTestId('btn-skip-quiz'));
     fireEvent.press(utils.getByText('Log Out'));
     fireEvent.changeText(utils.getByPlaceholderText('Username'), 'QuizUser');
+    fireEvent.press(utils.getByTestId('btn-auth'));
+
+    expect(utils.getByPlaceholderText('Search by church name or ZIP code...')).toBeTruthy();
+    expect(utils.queryByText('Church Quiz')).toBeNull();
+  });
+
+  test('a returning student who finished the quiz goes straight to the directory, answers kept (story #124)', async () => {
+    const utils = await signIn();
+    answerQuiz(utils, 'Nondenominational', 'Contemporary', '5');
+    fireEvent.press(utils.getByTestId('btn-submit-quiz'));
+    fireEvent.press(utils.getByText('Log Out'));
+    fireEvent.changeText(utils.getByPlaceholderText('Username'), 'QuizUser');
+    fireEvent.press(utils.getByTestId('btn-auth'));
+
+    expect(utils.getByPlaceholderText('Search by church name or ZIP code...')).toBeTruthy();
+    expect(utils.queryByText('Church Quiz')).toBeNull();
+
+    // Their saved answers are still there: Update Preferences reopens the quiz pre-filled.
+    fireEvent.press(utils.getByTestId('btn-update-preferences'));
+    expect(utils.getByTestId('option-denomination-Nondenominational').props.accessibilityState).toEqual({
+      checked: true,
+    });
+  });
+
+  test('a new username still starts at the quiz (story #124)', async () => {
+    const utils = await signIn();
+    fireEvent.press(utils.getByTestId('btn-skip-quiz'));
+    fireEvent.press(utils.getByText('Log Out'));
+    fireEvent.changeText(utils.getByPlaceholderText('Username'), 'SomeoneElse');
     fireEvent.press(utils.getByTestId('btn-auth'));
 
     expect(utils.getByText('Church Quiz')).toBeTruthy();
