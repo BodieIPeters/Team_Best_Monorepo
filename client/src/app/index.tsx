@@ -88,6 +88,7 @@ export default function HomeScreen() {
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
   const [selectedDenomination, setSelectedDenomination] = useState('All');
   const [selectedWorshipStyle, setSelectedWorshipStyle] = useState('All');
+  const [selectedSize, setSelectedSize] = useState('All'); // church size filter (story #121)
   const [showHowItWorks, setShowHowItWorks] = useState(false);
   const [showForgot, setShowForgot] = useState(false); // forgot-password screen (story #60)
   const [maxDistance, setMaxDistance] = useState<number | null>(null); // null = any distance
@@ -136,7 +137,8 @@ export default function HomeScreen() {
     setShowOnlyFavorites(false);
     setSelectedDenomination('All');
     setSelectedWorshipStyle('All');
-    setMaxDistance(null);
+    setMaxDistance('All');
+    setSelectedSize('All');
     setNotificationsOn(true);
     setScreen('quiz');
     setQuizAnswers(null);
@@ -218,6 +220,8 @@ export default function HomeScreen() {
     "All",
     ...new Set(churches.map((church) => church.worshipStyle)),
   ]);
+  // Fixed order, so the buttons always read Small, Medium, Large (story #121).
+  const sizeOptions = toFilterOptions(["All", "Small", "Medium", "Large"]);
   const distanceOptions: FilterOption<number | null>[] = DISTANCE_OPTIONS.map((option) => ({
     label: option.label,
     value: option.miles,
@@ -241,7 +245,14 @@ export default function HomeScreen() {
     const matchesWorshipStyle =
       selectedWorshipStyle === "All" || church.worshipStyle === selectedWorshipStyle;
     const matchesDistance = maxDistance === null || church.distanceMiles <= maxDistance;
-    return matchesSearch && matchesDenomination && matchesWorshipStyle && matchesDistance;
+    const matchesSize = selectedSize === "All" || church.size === selectedSize;
+    return (
+      matchesSearch &&
+      matchesDenomination &&
+      matchesWorshipStyle &&
+      matchesDistance &&
+      matchesSize
+    );
   });
 
   
@@ -510,6 +521,13 @@ export default function HomeScreen() {
               selected={maxDistance}
               onSelect={setMaxDistance}
               testIDPrefix="btn-distance"
+            />
+            <FilterChipGroup
+              title="Church size"
+              options={sizeOptions}
+              selected={selectedSize}
+              onSelect={setSelectedSize}
+              testIDPrefix="btn-size"
             />
           </View>
         )}
