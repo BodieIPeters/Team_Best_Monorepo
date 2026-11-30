@@ -93,7 +93,6 @@ We'll contact you soon with a summary of what we found and how we hope to use it
 | 2i | 20, 21 | Finding the Account button and notifications switch; noticing their saved quiz answers. |
 | 2j | 24, 25 | Finding Log Out; finding "Forgot password?"; understanding the confirmation message. |
 
-*Note: `docs/SRS.md` still lists stories 10, 19, 20, 21, 25, and 27 as not yet implemented, but the client already has the distance filter, comment edit/delete, the notifications switch, the forgot-password screen, and the "How does this app work?" box. The SRS also numbers two stories as #28. Consider updating the SRS to match.*
 
 **Note-taking sheet**
 
