@@ -94,8 +94,10 @@ export default function HomeScreen() {
   const [notificationsOn, setNotificationsOn] = useState(true); // changed on the account page (stories #55 & #56)
   // --- Quiz flow ---
   const [screen, setScreen] = useState<Screen>('quiz');
-  // null until the quiz is submitted; skipping the quiz leaves it null.
+   // null until the quiz is submitted; skipping the quiz leaves it null.
   const [quizAnswers, setQuizAnswers] = useState<QuizAnswers | null>(null);
+  // The "notebook": each username that has been through the quiz, with their answers (null = they skipped).
+  const [savedQuizzes, setSavedQuizzes] = useState<Record<string, QuizAnswers | null>>({});
 
   /** Fetches churches from the server, tracking loading and error state. */
   async function loadChurches() {
@@ -117,10 +119,17 @@ export default function HomeScreen() {
   }, []);
 
   /** Signs the student in (placeholder: any non-empty username works) and opens the quiz. */
-  const handleAuth = () => {
+    const handleAuth = () => {
     if (username.trim()) {
       setIsLoggedIn(true);
-      setScreen('quiz');
+      // A returning student (same username as earlier this session) skips the quiz (story #124).
+      const key = username.trim().toLowerCase();
+      if (key in savedQuizzes) {
+        setQuizAnswers(savedQuizzes[key]);
+        setScreen('directory');
+      } else {
+        setScreen('quiz');
+      }
     }
   };
 
@@ -142,10 +151,17 @@ export default function HomeScreen() {
     setQuizAnswers(null);
   };
 
-  /** Saves the submitted quiz answers and shows the results screen. */
+    /** Saves the submitted quiz answers, remembers them for this username (story #124), and shows the results screen. */
   const handleQuizSubmit = (answers: QuizAnswers) => {
     setQuizAnswers(answers);
+    setSavedQuizzes((prev) => ({ ...prev, [username.trim().toLowerCase()]: answers }));
     setScreen('results');
+  };
+
+  /** "Skip for now": remembers this username has seen the quiz, so it is not shown again (story #124). */
+  const handleQuizSkip = () => {
+    setSavedQuizzes((prev) => ({ ...prev, [username.trim().toLowerCase()]: quizAnswers }));
+    setScreen('directory');
   };
 
   /**
@@ -396,7 +412,7 @@ export default function HomeScreen() {
         {headerBar}
         <PreferenceQuiz
           onSubmit={handleQuizSubmit}
-          onSkip={() => setScreen('directory')}
+          onSkip={handleQuizSkip}
           initialAnswers={quizAnswers ?? undefined}
         />
       </SafeAreaView>
