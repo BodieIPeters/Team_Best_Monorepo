@@ -137,7 +137,7 @@ export default function HomeScreen() {
     setShowOnlyFavorites(false);
     setSelectedDenomination('All');
     setSelectedWorshipStyle('All');
-    setMaxDistance('All');
+    setMaxDistance(null);
     setSelectedSize('All');
     setNotificationsOn(true);
     setScreen('quiz');
@@ -462,83 +462,83 @@ export default function HomeScreen() {
   }
 
   // PAGE 2: CHURCH DIRECTORY, SEARCH, & FAVORITES (User Stories 2 & 3)
-  return (
+    return (
     <SafeAreaView style={styles.container}>
       {headerBar}
 
-      <View style={styles.searchContainer}>
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search by church name or ZIP code..."
-          placeholderTextColor="#888"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          testID="input-search"
-        />
-
-        <View style={styles.filterRow}>
-          <TouchableOpacity
-            style={[styles.filterBtn, showOnlyFavorites && styles.filterBtnActive]}
-            onPress={() => setShowOnlyFavorites((prev) => !prev)}
-            testID="btn-toggle-favorites"
-          >
-            <Text
-              style={[styles.filterBtnText, showOnlyFavorites && styles.filterBtnTextActive]}
-            >
-              {showOnlyFavorites ? "Show All Churches" : "My Favorites ★"}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.updatePrefsBtn}
-            onPress={handleRetakeQuiz}
-            testID="btn-update-preferences"
-          >
-            <Text style={styles.updatePrefsText}>Update Preferences</Text>
-          </TouchableOpacity>
-
-        </View>
-
-        {!showOnlyFavorites && (
-          <View style={styles.filterGroups} testID="directory-filters">
-            <FilterChipGroup
-              title="Denomination"
-              options={denominationOptions}
-              selected={selectedDenomination}
-              onSelect={setSelectedDenomination}
-              testIDPrefix="btn-denomination"
-            />
-            <FilterChipGroup
-              title="Worship style"
-              options={worshipStyleOptions}
-              selected={selectedWorshipStyle}
-              onSelect={setSelectedWorshipStyle}
-              testIDPrefix="btn-worship"
-            />
-            <FilterChipGroup
-              title="Distance"
-              options={distanceOptions}
-              selected={maxDistance}
-              onSelect={setMaxDistance}
-              testIDPrefix="btn-distance"
-            />
-            <FilterChipGroup
-              title="Church size"
-              options={sizeOptions}
-              selected={selectedSize}
-              onSelect={setSelectedSize}
-              testIDPrefix="btn-size"
-            />
-          </View>
-        )}
-
-      </View>
-
-
+      {/* The search box and filters are the list's header, so they scroll away with the
+          churches instead of staying pinned and covering most of a phone screen. */}
       <FlatList
         data={filteredChurches}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContainer}
+        ListHeaderComponent={
+          <View style={styles.searchContainer}>
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search by church name or ZIP code..."
+              placeholderTextColor="#888"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              testID="input-search"
+            />
+
+            <View style={styles.filterRow}>
+              <TouchableOpacity
+                style={[styles.filterBtn, showOnlyFavorites && styles.filterBtnActive]}
+                onPress={() => setShowOnlyFavorites((prev) => !prev)}
+                testID="btn-toggle-favorites"
+              >
+                <Text
+                  style={[styles.filterBtnText, showOnlyFavorites && styles.filterBtnTextActive]}
+                >
+                  {showOnlyFavorites ? "Show All Churches" : "My Favorites ★"}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.updatePrefsBtn}
+                onPress={handleRetakeQuiz}
+                testID="btn-update-preferences"
+              >
+                <Text style={styles.updatePrefsText}>Update Preferences</Text>
+              </TouchableOpacity>
+            </View>
+
+            {!showOnlyFavorites && (
+              <View style={styles.filterGroups} testID="directory-filters">
+                <FilterChipGroup
+                  title="Denomination"
+                  options={denominationOptions}
+                  selected={selectedDenomination}
+                  onSelect={setSelectedDenomination}
+                  testIDPrefix="btn-denomination"
+                />
+                <FilterChipGroup
+                  title="Worship style"
+                  options={worshipStyleOptions}
+                  selected={selectedWorshipStyle}
+                  onSelect={setSelectedWorshipStyle}
+                  testIDPrefix="btn-worship"
+                />
+                <FilterChipGroup
+                  title="Distance"
+                  options={distanceOptions}
+                  selected={maxDistance}
+                  onSelect={setMaxDistance}
+                  testIDPrefix="btn-distance"
+                />
+                <FilterChipGroup
+                  title="Church size"
+                  options={sizeOptions}
+                  selected={selectedSize}
+                  onSelect={setSelectedSize}
+                  testIDPrefix="btn-size"
+                />
+              </View>
+            )}
+          </View>
+        }
         ListEmptyComponent={
           <Text style={styles.emptyText}>
             {showOnlyFavorites && favorites.length === 0
@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   accountText: { color: "#fff", fontWeight: "bold" },
-  searchContainer: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
+  searchContainer: { paddingTop: 16, paddingBottom: 8 },
   searchInput: {
     backgroundColor: '#fff',
     borderWidth: 1,
