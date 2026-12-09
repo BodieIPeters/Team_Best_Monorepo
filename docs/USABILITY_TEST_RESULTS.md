@@ -59,3 +59,20 @@ Both testers completed every task. Both could tell what the app was for from the
 - **2i. Notifications:** Turned notifications off.
 - **2j. Log out and forgot password:** Logged out and found Forgot password.
 - **3. Final observations:** None. Overall happy with the app.
+
+## Tester 3
+ 
+**Feedback**
+- Lack of options. This is because there is not enough sample church data, so it is hard to test the app and see how useful it is (Issue 6).
+- It is great to hear other students' feedback on churches (Issue 7).
+- Send out a survey to get comments on current churches (Issue 7).
+- Use a settings icon for notifications instead of the Account button (Issue 4).
+ 
+## Recommendations
+ 
+1. Add more sample church data.
+2. As a team, go out and gather survey data from other students, then add their comments to the current churches.
+3. Add a settings icon for notifications instead of using the Account button.
+
+### Note:
+This test was administered by a single individual, with no one to observe, so feedback and recommendations are lacking.
