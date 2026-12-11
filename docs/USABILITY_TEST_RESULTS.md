@@ -59,3 +59,24 @@ Both testers completed every task. Both could tell what the app was for from the
 - **2i. Notifications:** Turned notifications off.
 - **2j. Log out and forgot password:** Logged out and found Forgot password.
 - **3. Final observations:** None. Overall happy with the app.
+
+## Tester 3
+**Backgorund**
+- Has looked for a church in a new place: yes, by parents.
+- Matters most: Distance.
+- Uses phone apps to find local places: often.
+- Questions before starting: none.
+
+**Task**
+- **1. First page:** Could tell what the app was for.
+- **2a. Sign up:** Got in without trouble.
+- **2b. Quiz and pick a church:** Chose Christian Reformed and Blended. Could name a church, where it is, and when to go.
+- **2c. Find Calvary Church:** Found it.
+- **2d. Catholic within 3 miles:** Used the filters successfully. Suggested a pop-up with more info (Issue 2).
+- **2e. Save and favorites:** Saved two churches, viewed only the saved ones, and removed one.
+- **2f. Share:** Shared a church with a friend.
+- **2g. Comment and fix a typo:** Found where to type comments, made a typo, and fixed it.
+- **2h. Change preferences:** Found and updated preferences.
+- **2i. Notifications:** Turned notifications off.
+- **2j. Log out and forgot password:** Logged out and found Forgot password.
+- **3. Final observations:** None. Overall happy with the app.
