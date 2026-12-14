@@ -6,7 +6,7 @@
  * renders whatever is in QUIZ_QUESTIONS, so adding, removing, or rewording a
  * question here does not require touching any screen code.
  *
- * IMPORTANT: option `value`s for denomination and worship style must match the
+ * IMPORTANT: option `value`s for denomination, worship style and size must match the
  * strings used in constants/mockChurches.ts exactly (e.g. 'Christian Reformed'),
  * because utils/recommendChurches.ts compares them with ===. If a church's data
  * uses a new denomination or style, add a matching option here.
@@ -27,6 +27,8 @@ export interface QuizAnswers {
   worshipStyle: string;
   /** Max miles from campus as a string: '3', '5' or '10'. */
   maxDistance: string;
+  /** Church size: 'Small', 'Medium' or 'Large' (same values as Church.size). */
+  size: string;
 }
 
 /** One selectable answer: `label` is shown to the student, `value` is stored. */
@@ -45,7 +47,7 @@ export interface QuizQuestion {
   options: QuizOption[];
 }
 
-/** The questions, in the order they appear on screen (shown as Q1, Q2, Q3). */
+/** The questions, in the order they appear on screen (shown as Q1, Q2, ...). */
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 'denomination',
@@ -78,6 +80,16 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { label: 'Within 5 miles', value: '5' },
       { label: 'Within 10 miles', value: '10' },
       { label: 'Distance doesn’t matter', value: NO_PREFERENCE },
+    ],
+  },
+  {
+    id: 'size',
+    prompt: 'What size church do you prefer?',
+    options: [
+      { label: 'Small', value: 'Small' },
+      { label: 'Medium', value: 'Medium' },
+      { label: 'Large', value: 'Large' },
+      { label: 'No preference', value: NO_PREFERENCE },
     ],
   },
 ];

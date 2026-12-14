@@ -166,3 +166,17 @@ describe("getChurch", () => {
     expect(churchRepository.getChurchById).not.toHaveBeenCalled();
   });
 });
+
+describe("toChurch church size", () => {
+  test("given a row with a size, then the church carries that size", () => {
+    expect(toChurch(row({ size: "Large" })).size).toBe("Large");
+  });
+
+  test("given a row from before the size column existed, then size is null", () => {
+    expect(toChurch(row()).size).toBeNull();
+  });
+
+  test("given a row whose size is null, then size is null", () => {
+    expect(toChurch(row({ size: null })).size).toBeNull();
+  });
+});

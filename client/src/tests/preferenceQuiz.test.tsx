@@ -40,11 +40,13 @@ const answerQuiz = (
   { getByTestId }: Utils,
   denomination: string,
   worshipStyle: string,
-  maxDistance: string
+  maxDistance: string,
+  size = 'no-preference'
 ) => {
   fireEvent.press(getByTestId(`option-denomination-${denomination}`));
   fireEvent.press(getByTestId(`option-worshipStyle-${worshipStyle}`));
   fireEvent.press(getByTestId(`option-maxDistance-${maxDistance}`));
+  fireEvent.press(getByTestId(`option-size-${size}`));
 };
 
 describe('Preference quiz flow (User Stories 3 & 4)', () => {
@@ -65,6 +67,10 @@ describe('Preference quiz flow (User Stories 3 & 4)', () => {
     expect(queryByText('Your Recommendations')).toBeNull();
 
     fireEvent.press(getByTestId('option-maxDistance-3'));
+    fireEvent.press(getByTestId('btn-submit-quiz'));
+    expect(queryByText('Your Recommendations')).toBeNull(); // church size still unanswered
+
+    fireEvent.press(getByTestId('option-size-no-preference'));
     fireEvent.press(getByTestId('btn-submit-quiz'));
     expect(queryByText('Your Recommendations')).toBeTruthy();
   });

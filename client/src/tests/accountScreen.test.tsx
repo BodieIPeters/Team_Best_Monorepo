@@ -24,6 +24,7 @@ const SAMPLE_ANSWERS: QuizAnswers = {
   denomination: "Christian Reformed",
   worshipStyle: "Contemporary",
   maxDistance: "5",
+  size: "Medium",
 };
 
 // Renders the app, waits for the mocked church load, and signs in as AccountUser,
@@ -53,6 +54,7 @@ describe("describePreferences", () => {
       "Denomination",
       "Worship style",
       "Distance from campus",
+      "Church size",
     ]);
     expect(rows.every((row) => row.value === NOT_SET)).toBe(true);
   });
@@ -62,6 +64,7 @@ describe("describePreferences", () => {
       { label: "Denomination", value: "Christian Reformed" },
       { label: "Worship style", value: "Contemporary" },
       { label: "Distance from campus", value: "Within 5 miles" },
+      { label: "Church size", value: "Medium" },
     ]);
   });
 
@@ -70,11 +73,13 @@ describe("describePreferences", () => {
       denomination: NO_PREFERENCE,
       worshipStyle: NO_PREFERENCE,
       maxDistance: NO_PREFERENCE,
+      size: NO_PREFERENCE,
     });
     expect(rows.map((row) => row.value)).toEqual([
       "No preference",
       "No preference",
       "Distance doesn’t matter",
+      "No preference",
     ]);
   });
 
@@ -119,7 +124,7 @@ describe("AccountScreen component", () => {
 
   test("given a skipped quiz, when rendered, then preferences show Not set", () => {
     const { getAllByText } = renderAccount({ quizAnswers: null });
-    expect(getAllByText(NOT_SET)).toHaveLength(3);
+    expect(getAllByText(NOT_SET)).toHaveLength(4); // one per quiz question, church size included
   });
 
   test("given notifications are off, when rendered, then the switch is off", () => {
@@ -174,19 +179,21 @@ describe("Account page in the app", () => {
     fireEvent.press(utils.getByTestId("option-denomination-Christian Reformed"));
     fireEvent.press(utils.getByTestId("option-worshipStyle-Contemporary"));
     fireEvent.press(utils.getByTestId("option-maxDistance-5"));
+    fireEvent.press(utils.getByTestId("option-size-Medium"));
     fireEvent.press(utils.getByTestId("btn-submit-quiz"));
 
     fireEvent.press(utils.getByTestId("btn-account"));
     expectRow(utils, "Denomination", "Christian Reformed");
     expectRow(utils, "Worship style", "Contemporary");
     expectRow(utils, "Distance from campus", "Within 5 miles");
+    expectRow(utils, "Church size", "Medium");
   });
 
   test("given the quiz was skipped, when the account page opens, then preferences show Not set", async () => {
     const utils = await signIn();
     fireEvent.press(utils.getByTestId("btn-skip-quiz"));
     fireEvent.press(utils.getByTestId("btn-account"));
-    expect(utils.getAllByText(NOT_SET)).toHaveLength(3);
+    expect(utils.getAllByText(NOT_SET)).toHaveLength(4); // one per quiz question, church size included
   });
 
   test("when Return Home is pressed, then the student is back on the directory", async () => {

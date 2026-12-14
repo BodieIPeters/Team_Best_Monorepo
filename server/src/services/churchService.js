@@ -69,6 +69,7 @@ function toChurch(row) {
     denomination: row.denomination,
     serviceTimes: formatServiceTimes(row.services),
     worshipStyle: row.worship_style,
+    size: row.size || null,
     distanceMiles: toNumber(row.distance_miles),
     rating: toNumber(row.rating),
     description: row.description || "",
