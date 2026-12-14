@@ -63,7 +63,7 @@ export const PreferenceQuiz: React.FC<PreferenceQuizProps> = ({
       <Text style={styles.subtitle}>
         {isRetake
           ? 'Your answers are already filled in. Change anything and submit to update your recommendations.'
-          : 'Answer three quick questions and we&apos;ll recommend churches that fit you.'}
+          : 'Answer three quick questions and we will recommend churches that fit you!'}
       </Text>
 
       {QUIZ_QUESTIONS.map((question, index) => (

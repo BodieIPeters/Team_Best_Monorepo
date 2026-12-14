@@ -6,9 +6,11 @@
  *   signed in     -> 'quiz'      : PreferenceQuiz        (SRS User Story 3)
  *                    'results'   : QuizResults           (SRS User Story 4)
  *                    'directory' : searchable church list with favorites + feedback
+ *                    'account'   : AccountScreen: username, quiz answers, notifications
  *
  * Flow: sign in -> quiz -> (Submit) results -> (Return Home) directory.
  *       "Skip for now" on the quiz goes straight to the directory.
+ *       The Account button in the header opens 'account'; Return Home goes to the directory.
  *
  * The student can retake the quiz from the results screen (SRS User Story 15)
  * or update their preferences from the directory (SRS User Story 26). Both
@@ -38,13 +40,16 @@ import {
 import { Church } from '@/constants/mockChurches';
 import { getChurches } from '@/api/churches';
 import { ChurchCard } from '@/components/ChurchCard';
+import { FilterChipGroup, FilterOption } from "@/components/FilterChipGroup";
+import { AccountScreen } from "@/components/AccountScreen";
 import { PreferenceQuiz } from '@/components/PreferenceQuiz';
 import { QuizResults } from '@/components/QuizResults';
 import { QuizAnswers } from '@/constants/quizQuestions';
 import { recommendChurches } from '@/utils/recommendChurches';
+import { ForgotPassword } from '@/components/ForgotPassword';
 
 /** Which page a signed-in student is on. Sign-in (and every re-sign-in) starts at 'quiz'. */
-type Screen = 'quiz' | 'results' | 'directory';
+type Screen = 'quiz' | 'results' | 'directory' | 'account';
 
 
 /** Steps shown in the "How does this app work?" box on the sign-in screen (Kanban story #62). */
@@ -83,13 +88,18 @@ export default function HomeScreen() {
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
   const [selectedDenomination, setSelectedDenomination] = useState('All');
   const [selectedWorshipStyle, setSelectedWorshipStyle] = useState('All');
+  const [selectedSize, setSelectedSize] = useState('All'); // church size filter (story #121)
   const [showHowItWorks, setShowHowItWorks] = useState(false);
+  const [showForgot, setShowForgot] = useState(false); // forgot-password screen (story #60)
+  const [showWelcome, setShowWelcome] = useState(true); // welcome screen shows first (story #37)
   const [maxDistance, setMaxDistance] = useState<number | null>(null); // null = any distance
-  const [notificationsOn, setNotificationsOn] = useState(true); // notifications switch (stories #55 & #56)
+  const [notificationsOn, setNotificationsOn] = useState(true); // changed on the account page (stories #55 & #56)
   // --- Quiz flow ---
   const [screen, setScreen] = useState<Screen>('quiz');
-  // null until the quiz is submitted; skipping the quiz leaves it null.
+   // null until the quiz is submitted; skipping the quiz leaves it null.
   const [quizAnswers, setQuizAnswers] = useState<QuizAnswers | null>(null);
+  // The "notebook": each username that has been through the quiz, with their answers (null = they skipped).
+  const [savedQuizzes, setSavedQuizzes] = useState<Record<string, QuizAnswers | null>>({});
 
   /** Fetches churches from the server, tracking loading and error state. */
   async function loadChurches() {
@@ -111,10 +121,17 @@ export default function HomeScreen() {
   }, []);
 
   /** Signs the student in (placeholder: any non-empty username works) and opens the quiz. */
-  const handleAuth = () => {
+    const handleAuth = () => {
     if (username.trim()) {
       setIsLoggedIn(true);
-      setScreen('quiz');
+      // A returning student (same username as earlier this session) skips the quiz (story #124).
+      const key = username.trim().toLowerCase();
+      if (key in savedQuizzes) {
+        setQuizAnswers(savedQuizzes[key]);
+        setScreen('directory');
+      } else {
+        setScreen('quiz');
+      }
     }
   };
 
@@ -131,15 +148,23 @@ export default function HomeScreen() {
     setSelectedDenomination('All');
     setSelectedWorshipStyle('All');
     setMaxDistance(null);
+    setSelectedSize('All');
     setNotificationsOn(true);
     setScreen('quiz');
     setQuizAnswers(null);
   };
 
-  /** Saves the submitted quiz answers and shows the results screen. */
+    /** Saves the submitted quiz answers, remembers them for this username (story #124), and shows the results screen. */
   const handleQuizSubmit = (answers: QuizAnswers) => {
     setQuizAnswers(answers);
+    setSavedQuizzes((prev) => ({ ...prev, [username.trim().toLowerCase()]: answers }));
     setScreen('results');
+  };
+
+  /** "Skip for now": remembers this username has seen the quiz, so it is not shown again (story #124). */
+  const handleQuizSkip = () => {
+    setSavedQuizzes((prev) => ({ ...prev, [username.trim().toLowerCase()]: quizAnswers }));
+    setScreen('directory');
   };
 
   /**
@@ -200,26 +225,87 @@ export default function HomeScreen() {
 
 
 
-  const denominationOptions = ['All', ...new Set(churches.map((church) => church.denomination))];
-  const worshipStyleOptions = ['All', ...new Set(churches.map((church) => church.worshipStyle))];
+  // Turns a list of names into filter chips whose value and testID key are the name itself.
+  const toFilterOptions = (names: string[]): FilterOption<string>[] =>
+    names.map((name) => ({ label: name, value: name, key: name }));
 
-  /**
-   * Churches shown in the directory: must match the search box (by name or ZIP),
-   * the selected denomination, and, if "Filter Favorites" is on, be saved.
-   * An empty search matches everything.
-   */
+  const denominationOptions = toFilterOptions([
+    "All",
+    ...new Set(churches.map((church) => church.denomination)),
+  ]);
+  const worshipStyleOptions = toFilterOptions([
+    "All",
+    ...new Set(churches.map((church) => church.worshipStyle)),
+  ]);
+  // Fixed order, so the buttons always read Small, Medium, Large (story #121).
+  const sizeOptions = toFilterOptions(["All", "Small", "Medium", "Large"]);
+  const distanceOptions: FilterOption<number | null>[] = DISTANCE_OPTIONS.map((option) => ({
+    label: option.label,
+    value: option.miles,
+    key: `${option.miles ?? "any"}`,
+  }));
+
+  // Churches shown in the directory. Both views use the search box (name or ZIP; empty matches
+  // everything). The all-churches view also applies the denomination, worship style and
+  // distance filters. The favorites view shows every saved church that matches the search.
   const filteredChurches = churches.filter((church) => {
     const query = searchQuery.toLowerCase().trim();
     const matchesSearch =
       church.name.toLowerCase().includes(query) || church.zipcode.includes(query);
-    const matchesFavorite = showOnlyFavorites ? favorites.includes(church.id) : true;
+    // The favorites view has no filter chips on screen, so a filter picked on the all-churches
+    // view must not quietly hide saved churches here.
+    if (showOnlyFavorites) {
+      return matchesSearch && favorites.includes(church.id);
+    }
     const matchesDenomination =
-      selectedDenomination === 'All' || church.denomination === selectedDenomination;
-        const matchesWorshipStyle =
-      selectedWorshipStyle === 'All' || church.worshipStyle === selectedWorshipStyle;
-      const matchesDistance = maxDistance === null || church.distanceMiles <= maxDistance;
-    return matchesSearch && matchesFavorite && matchesDenomination && matchesWorshipStyle && matchesDistance;
+      selectedDenomination === "All" || church.denomination === selectedDenomination;
+    const matchesWorshipStyle =
+      selectedWorshipStyle === "All" || church.worshipStyle === selectedWorshipStyle;
+    const matchesDistance = maxDistance === null || church.distanceMiles <= maxDistance;
+    const matchesSize = selectedSize === "All" || church.size === selectedSize;
+    return (
+      matchesSearch &&
+      matchesDenomination &&
+      matchesWorshipStyle &&
+      matchesDistance &&
+      matchesSize
+    );
   });
+
+  // WELCOME SCREEN (Kanban story #37): the first thing a student sees. Continue goes to sign-in.
+  if (!isLoggedIn && showWelcome) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.authCard} testID="welcome-screen">
+          <Text style={styles.title}>Welcome to Church Match!</Text>
+          <Text style={styles.subtitle}>
+            We help college students find a church near campus that fits them. Answer a few
+            questions and the app will suggest churches that match what you want.
+          </Text>
+          <TouchableOpacity
+            style={styles.button}
+            onPress={() => setShowWelcome(false)}
+            testID="btn-continue"
+          >
+            <Text style={styles.buttonText}>Continue</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+  // FORGOT PASSWORD (Kanban story #60)
+  if (!isLoggedIn && showForgot) {
+    return (
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.container}
+      >
+        <View style={styles.authCard}>
+          <ForgotPassword onBack={() => setShowForgot(false)} />
+        </View>
+      </KeyboardAvoidingView>
+    );
+  }
   // PAGE 1: LANDING & LOGIN / REGISTER (User Story 1)
   if (!isLoggedIn) {
     return (
@@ -232,6 +318,8 @@ export default function HomeScreen() {
           <Text style={styles.subtitle}>
             Connect with local churches across Grand Rapids, MI.
           </Text>
+
+        
 
           <View style={styles.tabContainer}>
             <TouchableOpacity
@@ -278,6 +366,17 @@ export default function HomeScreen() {
               {isRegistering ? 'Register & Continue' : 'Sign In'}
             </Text>
           </TouchableOpacity>
+
+          
+          <TouchableOpacity
+            style={styles.howItWorksBtn}
+            onPress={() => setShowForgot(true)}
+            testID="btn-forgot-password"
+          >
+            <Text style={styles.howItWorksBtnText}>Forgot password?</Text>
+          </TouchableOpacity>
+
+
           
           <TouchableOpacity
             style={styles.howItWorksBtn}
@@ -304,15 +403,41 @@ export default function HomeScreen() {
     );
   }
 
-  // Welcome + Log Out bar, shared by all three signed-in screens.
+  // Welcome + Account + Log Out bar, shared by the quiz, results and directory screens.
   const headerBar = (
     <View style={styles.headerBar}>
       <Text style={styles.welcomeText}>Welcome, {username}!</Text>
-      <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-        <Text style={styles.logoutText}>Log Out</Text>
-      </TouchableOpacity>
+      <View style={styles.headerButtons}>
+        <TouchableOpacity
+          style={styles.accountBtn}
+          onPress={() => setScreen("account")}
+          testID="btn-account"
+        >
+          <Text style={styles.accountText}>Account</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+          <Text style={styles.logoutText}>Log Out</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
+
+  // The account page has its own Return Home and Log Out buttons, so it skips the header.
+  // It sits above the loading check because it doesn't need church data.
+  if (screen === "account") {
+    return (
+      <SafeAreaView style={styles.container}>
+        <AccountScreen
+          username={username}
+          quizAnswers={quizAnswers}
+          notificationsOn={notificationsOn}
+          onNotificationsChange={setNotificationsOn}
+          onReturnHome={() => setScreen("directory")}
+          onLogout={handleLogout}
+        />
+      </SafeAreaView>
+    );
+  }
 
   // PREFERENCE QUIZ (SRS User Story 3)
   if (screen === 'quiz') {
@@ -321,7 +446,7 @@ export default function HomeScreen() {
         {headerBar}
         <PreferenceQuiz
           onSubmit={handleQuizSubmit}
-          onSkip={() => setScreen('directory')}
+          onSkip={handleQuizSkip}
           initialAnswers={quizAnswers ?? undefined}
         />
       </SafeAreaView>
@@ -376,135 +501,88 @@ export default function HomeScreen() {
   }
 
   // PAGE 2: CHURCH DIRECTORY, SEARCH, & FAVORITES (User Stories 2 & 3)
-  return (
+    return (
     <SafeAreaView style={styles.container}>
       {headerBar}
 
-      <View style={styles.searchContainer}>
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search by church name or ZIP code..."
-          placeholderTextColor="#888"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          testID="input-search"
-        />
-
-        <View style={styles.filterRow}>
-          <TouchableOpacity
-            style={[styles.filterBtn, showOnlyFavorites && styles.filterBtnActive]}
-            onPress={() => setShowOnlyFavorites((prev) => !prev)}
-            testID="btn-toggle-favorites"
-          >
-            <Text
-              style={[styles.filterBtnText, showOnlyFavorites && styles.filterBtnTextActive]}
-            >
-              {showOnlyFavorites ? 'Showing Favorites ★' : 'Filter Favorites'}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.updatePrefsBtn}
-            onPress={handleRetakeQuiz}
-            testID="btn-update-preferences"
-          >
-            <Text style={styles.updatePrefsText}>Update Preferences</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity
-            style={[styles.filterBtn, notificationsOn && styles.filterBtnActive]}
-            onPress={() => setNotificationsOn((prev) => !prev)}
-            testID="btn-toggle-notifications"
-          >
-            <Text
-              style={[styles.filterBtnText, notificationsOn && styles.filterBtnTextActive]}
-            >
-              {notificationsOn ? 'Notifications: On 🔔' : 'Notifications: Off 🔕'}
-            </Text>
-          </TouchableOpacity>
-
-        </View>
-
-        <View style={styles.denominationFilterRow}>
-          {denominationOptions.map((denomination) => (
-            <TouchableOpacity
-              key={denomination}
-              style={[
-                styles.denominationFilterBtn,
-                selectedDenomination === denomination && styles.denominationFilterBtnActive,
-              ]}
-              onPress={() => setSelectedDenomination(denomination)}
-              testID={`btn-denomination-${denomination}`}
-            >
-              <Text
-                style={[
-                  styles.denominationFilterText,
-                  selectedDenomination === denomination && styles.denominationFilterTextActive,
-                ]}
-              >
-                {denomination}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      
-      
-        <View style={styles.denominationFilterRow}>
-          {worshipStyleOptions.map((worshipStyle) => (
-            <TouchableOpacity
-              key={worshipStyle}
-              style={[
-                styles.denominationFilterBtn,
-                selectedWorshipStyle === worshipStyle && styles.denominationFilterBtnActive,
-              ]}
-              onPress={() => setSelectedWorshipStyle(worshipStyle)}
-              testID={`btn-worship-${worshipStyle}`}
-            >
-              <Text
-                style={[
-                  styles.denominationFilterText,
-                  selectedWorshipStyle === worshipStyle && styles.denominationFilterTextActive,
-                ]}
-              >
-                {worshipStyle}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-        
-        <View style={styles.denominationFilterRow}>
-          {DISTANCE_OPTIONS.map((option) => (
-            <TouchableOpacity
-              key={option.label}
-              style={[
-                styles.denominationFilterBtn,
-                maxDistance === option.miles && styles.denominationFilterBtnActive,
-              ]}
-              onPress={() => setMaxDistance(option.miles)}
-              testID={`btn-distance-${option.miles ?? 'any'}`}
-            >
-              <Text
-                style={[
-                  styles.denominationFilterText,
-                  maxDistance === option.miles && styles.denominationFilterTextActive,
-                ]}
-              >
-                {option.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-      </View>
-
-
+      {/* The search box and filters are the list's header, so they scroll away with the
+          churches instead of staying pinned and covering most of a phone screen. */}
       <FlatList
         data={filteredChurches}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContainer}
+        ListHeaderComponent={
+          <View style={styles.searchContainer}>
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search by church name or ZIP code..."
+              placeholderTextColor="#888"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              testID="input-search"
+            />
+
+            <View style={styles.filterRow}>
+              <TouchableOpacity
+                style={[styles.filterBtn, showOnlyFavorites && styles.filterBtnActive]}
+                onPress={() => setShowOnlyFavorites((prev) => !prev)}
+                testID="btn-toggle-favorites"
+              >
+                <Text
+                  style={[styles.filterBtnText, showOnlyFavorites && styles.filterBtnTextActive]}
+                >
+                  {showOnlyFavorites ? "Show All Churches" : "My Favorites ★"}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.updatePrefsBtn}
+                onPress={handleRetakeQuiz}
+                testID="btn-update-preferences"
+              >
+                <Text style={styles.updatePrefsText}>Update Preferences</Text>
+              </TouchableOpacity>
+            </View>
+
+            {!showOnlyFavorites && (
+              <View style={styles.filterGroups} testID="directory-filters">
+                <FilterChipGroup
+                  title="Denomination"
+                  options={denominationOptions}
+                  selected={selectedDenomination}
+                  onSelect={setSelectedDenomination}
+                  testIDPrefix="btn-denomination"
+                />
+                <FilterChipGroup
+                  title="Worship style"
+                  options={worshipStyleOptions}
+                  selected={selectedWorshipStyle}
+                  onSelect={setSelectedWorshipStyle}
+                  testIDPrefix="btn-worship"
+                />
+                <FilterChipGroup
+                  title="Distance"
+                  options={distanceOptions}
+                  selected={maxDistance}
+                  onSelect={setMaxDistance}
+                  testIDPrefix="btn-distance"
+                />
+                <FilterChipGroup
+                  title="Church size"
+                  options={sizeOptions}
+                  selected={selectedSize}
+                  onSelect={setSelectedSize}
+                  testIDPrefix="btn-size"
+                />
+              </View>
+            )}
+          </View>
+        }
         ListEmptyComponent={
           <Text style={styles.emptyText}>
-            No churches found matching your criteria.
+            {showOnlyFavorites && favorites.length === 0
+              ? "You haven't saved any churches yet."
+              : "No churches found matching your criteria."}
           </Text>
         }
         renderItem={({ item }: { item: Church }) => (
@@ -576,7 +654,15 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   logoutText: { color: '#fff', fontWeight: 'bold' },
-  searchContainer: { padding: 16 },
+  headerButtons: { flexDirection: "row", alignItems: "center", gap: 8 },
+  accountBtn: {
+    backgroundColor: "#1e3a8a",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+  },
+  accountText: { color: "#fff", fontWeight: "bold" },
+  searchContainer: { paddingTop: 16, paddingBottom: 8 },
   searchInput: {
     backgroundColor: '#fff',
     borderWidth: 1,
@@ -589,8 +675,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 8,
+    marginTop: 12,
     flexWrap: 'wrap',
+    gap: 8,
   },
   filterBtn: {
     paddingVertical: 8,
@@ -610,31 +697,12 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   updatePrefsText: { color: '#fff', fontSize: 13, fontWeight: '600' },
-  denominationFilterRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginTop: 12,
-    marginBottom: 4,
-  },
-  denominationFilterBtn: {
-    backgroundColor: '#e5e7eb',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    marginRight: 8,
-    marginBottom: 8,
-  },
-  denominationFilterBtnActive: {
-    backgroundColor: '#dbeafe',
-    borderWidth: 1,
-    borderColor: '#1e3a8a',
-  },
-  denominationFilterText: { color: '#374151', fontSize: 11, fontWeight: '600' },
-  denominationFilterTextActive: { color: '#1e3a8a' },
+  filterGroups: { marginTop: 16, gap: 14 },
   howItWorksBtn: { marginTop: 12, alignItems: 'center' },
   howItWorksBtnText: { color: '#1e3a8a', fontWeight: '600' },
   howItWorksBox: { marginTop: 12, padding: 12, backgroundColor: '#f9fafb', borderRadius: 8 },
   howItWorksStep: { color: '#374151', marginBottom: 6 },
+
   listContainer: { paddingHorizontal: 16, paddingBottom: 20 },
   statusBox: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   statusText: { marginTop: 12, color: '#4b5563' },

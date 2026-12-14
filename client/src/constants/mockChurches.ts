@@ -8,6 +8,7 @@ export interface Church {
   denomination: string;
   serviceTimes: string;
   worshipStyle: 'Contemporary' | 'Traditional' | 'Liturgical' | 'Blended';
+  size: 'Small' | 'Medium' | 'Large'; // church size, used by the size filter (story #121)
   distanceMiles: number;
   rating: number;
   description: string;
@@ -26,6 +27,7 @@ export const MOCK_CHURCHES: Church[] = [
     denomination: 'Catholic',
     serviceTimes: 'Sun 8:30 AM, 10:30 AM, 5:30 PM',
     worshipStyle: 'Liturgical',
+    size: 'Medium',
     distanceMiles: 1.8,
     rating: 4.8,
     description: 'Beautiful historic cathedral offering reverent traditional Catholic Mass near downtown.',
@@ -41,6 +43,7 @@ export const MOCK_CHURCHES: Church[] = [
     denomination: 'Nondenominational',
     serviceTimes: 'Sun 9:00 AM & 10:45 AM',
     worshipStyle: 'Contemporary',
+    size: 'Medium',
     distanceMiles: 2.3,
     rating: 4.7,
     description: 'Engaging modern worship and biblically focused teaching close to campus.',
@@ -56,6 +59,7 @@ export const MOCK_CHURCHES: Church[] = [
     denomination: 'Nondenominational',
     serviceTimes: 'Sun 9:00 AM & 10:45 AM',
     worshipStyle: 'Blended',
+    size: 'Large',
     distanceMiles: 5.1,
     rating: 4.6,
     description: 'Large community with extensive student ministry programs and outreach groups.',
@@ -71,6 +75,7 @@ export const MOCK_CHURCHES: Church[] = [
     denomination: 'Christian Reformed',
     serviceTimes: 'Sun 10:00 AM',
     worshipStyle: 'Contemporary',
+    size: 'Small',
     distanceMiles: 3.0,
     rating: 4.9,
     description: 'A diverse urban congregation passionate about justice, community, and gospel grace.',
@@ -86,6 +91,7 @@ export const MOCK_CHURCHES: Church[] = [
     denomination: 'Congregational',
     serviceTimes: 'Sun 10:00 AM',
     worshipStyle: 'Traditional',
+    size: 'Small',
     distanceMiles: 3.8,
     rating: 4.4,
     description: 'Thoughtful sermons, classical organ and choir music, and warm hospitality.',
@@ -101,6 +107,7 @@ export const MOCK_CHURCHES: Church[] = [
     denomination: 'Nondenominational',
     serviceTimes: 'Sun 9:00 AM & 11:00 AM',
     worshipStyle: 'Contemporary',
+    size: 'Large',
     distanceMiles: 6.2,
     rating: 4.7,
     description: 'High-energy contemporary worship with practical, clear teaching.',
