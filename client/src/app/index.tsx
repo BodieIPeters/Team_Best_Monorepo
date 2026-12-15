@@ -76,6 +76,7 @@ export default function HomeScreen() {
   const [isRegistering, setIsRegistering] = useState(false); // which auth tab is active
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState(''); // not checked yet: no backend
+  const [authError, setAuthError] = useState(''); // message under the password box (story #137)
 
   // --- Church data from the server, shared by the results and directory screens ---
   const [churches, setChurches] = useState<Church[]>([]);
@@ -121,7 +122,13 @@ export default function HomeScreen() {
   }, []);
 
   /** Signs the student in (placeholder: any non-empty username works) and opens the quiz. */
-    const handleAuth = () => {
+      const handleAuth = () => {
+    // A password made only of spaces is not allowed (story #137).
+    if (password.length > 0 && password.trim() === '') {
+      setAuthError("Password can't be only spaces.");
+      return;
+    }
+    setAuthError('');
     if (username.trim()) {
       setIsLoggedIn(true);
       // A returning student (same username as earlier this session) skips the quiz (story #124).
@@ -357,9 +364,14 @@ export default function HomeScreen() {
             placeholderTextColor="#888"
             secureTextEntry
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(text) => { setPassword(text); setAuthError(''); }}
             testID="input-password"
           />
+          {authError ? (
+            <Text style={styles.errorText} testID="auth-error">
+              {authError}
+            </Text>
+          ) : null}
 
           <TouchableOpacity style={styles.button} onPress={handleAuth} testID="btn-auth">
             <Text style={styles.buttonText}>
