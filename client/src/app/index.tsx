@@ -100,6 +100,7 @@ export default function HomeScreen() {
   const [quizAnswers, setQuizAnswers] = useState<QuizAnswers | null>(null);
   // The "notebook": each username that has been through the quiz, with their answers (null = they skipped).
   const [savedQuizzes, setSavedQuizzes] = useState<Record<string, QuizAnswers | null>>({});
+  const [feedbackAuthors, setFeedbackAuthors] = useState<Record<string, string[]>>({}); // who wrote each comment, per church (story #139)
 
   /** Fetches churches from the server, tracking loading and error state. */
   async function loadChurches() {
@@ -184,6 +185,15 @@ export default function HomeScreen() {
 
   /** Appends a feedback comment to one church (SRS User Story 18). */
   const handleAddFeedback = (id: string, newFeedback: string) => {
+  // Remember who wrote this comment, so only they can edit or delete it (story #139).
+    const position = churches.find((church) => church.id === id)?.userFeedback.length ?? 0;
+    const author = username.trim().toLowerCase();
+    setFeedbackAuthors((prev) => {
+      const list = [...(prev[id] ?? [])];
+      while (list.length < position) list.push('');
+      list[position] = author;
+      return { ...prev, [id]: list };
+    }); 
     setChurches((prevChurches) =>
       prevChurches.map((church) =>
         church.id === id
@@ -211,6 +221,12 @@ export default function HomeScreen() {
 
   /** Removes one feedback comment from a church (Kanban story #54). */
   const handleDeleteFeedback = (id: string, index: number) => {
+  // Forget who wrote this comment too, so the remaining authors stay lined up (story #139).
+    setFeedbackAuthors((prev) => {
+      const list = [...(prev[id] ?? [])];
+      list.splice(index, 1);
+      return { ...prev, [id]: list };
+    });
     setChurches((prevChurches) =>
       prevChurches.map((church) =>
         church.id === id
@@ -221,6 +237,12 @@ export default function HomeScreen() {
           : church
       )
     );
+  };
+
+  /** True only if the signed-in student wrote this comment, so only they can edit or delete it (story #139). */
+  const canModifyFeedback = (id: string, index: number) => {
+    const author = feedbackAuthors[id]?.[index];
+    return !!author && author === username.trim().toLowerCase();
   };
 
 
@@ -593,6 +615,7 @@ export default function HomeScreen() {
             onAddFeedback={handleAddFeedback}
             onEditFeedback={handleEditFeedback}
             onDeleteFeedback={handleDeleteFeedback}
+            canModifyFeedback={(index) => canModifyFeedback(item.id, index)}
           />
         )}
       />
