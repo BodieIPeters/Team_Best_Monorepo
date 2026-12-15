@@ -7,7 +7,7 @@ const { getSupabase } = require("./supabaseClient");
 // A church, its services, and the comments left on those services.
 const CHURCH_SELECT =
   "id, name, address, city, state, zip, denomination, worship_style, " +
-  "description, rating, distance_miles, " +
+  "description, rating, distance_miles, size, " +
   "services(day_of_week, start_time, visits(comment))";
 
 async function getAllChurches() {

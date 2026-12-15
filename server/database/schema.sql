@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS churches (
         CHECK (worship_style IN ('Contemporary', 'Traditional', 'Liturgical', 'Blended')),
     description     TEXT,
     rating          NUMERIC(2,1) CHECK (rating BETWEEN 0 AND 5),
-    distance_miles  NUMERIC(4,1) CHECK (distance_miles >= 0)
+    distance_miles  NUMERIC(4,1) CHECK (distance_miles >= 0),
+    size            TEXT CHECK (size IN ('Small', 'Medium', 'Large'))
 );
 
 -- A student. Holds the preferences from the quiz.

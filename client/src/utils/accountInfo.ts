@@ -14,6 +14,7 @@ const PREFERENCE_LABELS: Record<keyof QuizAnswers, string> = {
   denomination: "Denomination",
   worshipStyle: "Worship style",
   maxDistance: "Distance from campus",
+  size: "Church size",
 };
 
 // Turns the student's quiz answers into readable rows for the account page.

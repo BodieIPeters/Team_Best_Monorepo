@@ -47,6 +47,11 @@ const buildCriteria = (answers: QuizAnswers): Criterion[] => {
     const max = Number(answers.maxDistance);
     criteria.push((church) => church.distanceMiles <= max);
   }
+  // Answers saved before the size question existed have no size, so treat a
+  // missing answer the same as "No preference" instead of excluding every church.
+  if (answers.size && answers.size !== NO_PREFERENCE) {
+    criteria.push((church) => church.size === answers.size);
+  }
 
   return criteria;
 };
@@ -64,6 +69,7 @@ const buildCriteria = (answers: QuizAnswers): Criterion[] => {
  *   denomination: 'Nondenominational',
  *   worshipStyle: 'Contemporary',
  *   maxDistance: '5',
+ *   size: NO_PREFERENCE,
  * });
  * // -> { churches: [Crossroads Bible Church], exactMatch: true }
  */
