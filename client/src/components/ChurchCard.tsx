@@ -17,6 +17,7 @@ interface ChurchCardProps {
   onAddFeedback: (id: string, feedback: string) => void;
   onEditFeedback?: (id: string, index: number, newFeedback: string) => void;
   onDeleteFeedback?: (id: string, index: number) => void;
+    canModifyFeedback?: (index: number) => boolean;
 }
 
 export const ChurchCard: React.FC<ChurchCardProps> = ({
@@ -26,6 +27,7 @@ export const ChurchCard: React.FC<ChurchCardProps> = ({
   onAddFeedback,
   onEditFeedback,
   onDeleteFeedback,
+    canModifyFeedback = () => true,
 }) => {
   const [feedbackInput, setFeedbackInput] = useState('');
   const [showFeedbackInput, setShowFeedbackInput] = useState(false);
@@ -146,7 +148,7 @@ export const ChurchCard: React.FC<ChurchCardProps> = ({
             ) : (
               <View key={idx} style={styles.feedbackRow}>
                 <Text style={styles.feedbackText}>• {fb}</Text>
-                {onEditFeedback && (
+                {onEditFeedback && canModifyFeedback(idx) && (
                   <TouchableOpacity
                     onPress={() => startEditing(idx, fb)}
                     testID={`edit-feedback-${church.id}-${idx}`}
@@ -154,7 +156,7 @@ export const ChurchCard: React.FC<ChurchCardProps> = ({
                     <Text style={styles.feedbackActionText}>Edit</Text>
                   </TouchableOpacity>
                 )}
-                {onDeleteFeedback && (
+                {onDeleteFeedback && canModifyFeedback(idx) && (
                   <TouchableOpacity
                     onPress={() => handleDelete(idx)}
                     testID={`delete-feedback-${church.id}-${idx}`}
